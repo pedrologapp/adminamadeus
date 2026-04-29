@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import './App.css';
 import { Button } from './components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
@@ -34,13 +34,9 @@ import {
   Filter,
   Flower2,
   Cake,
-  LogOut,
-  Lock,
   Banknote,
   Smartphone,
-  ShieldCheck,
-  Eye,
-  EyeOff
+  ShieldCheck
 } from 'lucide-react';
 
 function AdminApp() {
@@ -52,67 +48,6 @@ function AdminApp() {
   // ============================================
   const PRECO_MAE = 80.0;
   const PRECO_EXTRA = 40.0;
-
-  // ============================================
-  // ESTADOS DE AUTENTICAÇÃO
-  // ============================================
-  const [session, setSession] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [loginError, setLoginError] = useState('');
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-
-  // Verificar sessão ao carregar
-  useEffect(() => {
-    // Pega sessão atual
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setAuthLoading(false);
-    });
-
-    // Listener para mudanças de autenticação
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  // Função de login
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setIsLoggingIn(true);
-    setLoginError('');
-
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
-        password: loginPassword,
-      });
-
-      if (error) {
-        setLoginError(
-          error.message === 'Invalid login credentials'
-            ? 'E-mail ou senha incorretos'
-            : 'Erro ao fazer login. Tente novamente.'
-        );
-      }
-    } catch (err) {
-      console.error('Erro no login:', err);
-      setLoginError('Erro ao fazer login. Tente novamente.');
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-  // Função de logout
-  const handleLogout = async () => {
-    if (window.confirm('Deseja realmente sair do painel?')) {
-      await supabase.auth.signOut();
-    }
-  };
 
   // Estados para o formulário
   const [showForm, setShowForm] = useState(false);
@@ -445,9 +380,7 @@ function AdminApp() {
           // Campos exclusivos da baixa presencial
           origem: 'secretaria',
           status_pagamento: 'pago',
-          baixa_manual: true,
-          atendente_email: session?.user?.email || 'desconhecido',
-          atendente_id: session?.user?.id || null
+          baixa_manual: true
         })
       });
 
@@ -500,107 +433,6 @@ function AdminApp() {
     setShowForm(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  // ============================================
-  // TELA DE LOADING DA AUTENTICAÇÃO
-  // ============================================
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-pink-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-pink-600 mx-auto mb-4"></div>
-          <p className="text-pink-700">Carregando painel...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // ============================================
-  // TELA DE LOGIN
-  // ============================================
-  if (!session) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-pink-100 via-rose-50 to-pink-100 flex items-center justify-center p-4">
-        <Card className="w-full max-w-md border-pink-200 shadow-2xl">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-4 p-4 bg-pink-100 rounded-full w-fit">
-              <ShieldCheck className="h-12 w-12 text-pink-600" />
-            </div>
-            <CardTitle className="text-2xl text-pink-800">Painel da Secretaria</CardTitle>
-            <CardDescription>
-              Acesso restrito — Escola Amadeus
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <Label htmlFor="loginEmail">E-mail</Label>
-                <Input
-                  id="loginEmail"
-                  type="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  required
-                  placeholder="seu@email.com"
-                  autoComplete="email"
-                />
-              </div>
-              <div>
-                <Label htmlFor="loginPassword">Senha</Label>
-                <div className="relative">
-                  <Input
-                    id="loginPassword"
-                    type={showPassword ? 'text' : 'password'}
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    required
-                    placeholder="Sua senha"
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-pink-600"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {loginError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start">
-                  <AlertTriangle className="h-4 w-4 text-red-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-red-700">{loginError}</p>
-                </div>
-              )}
-
-              <Button
-                type="submit"
-                className="w-full bg-pink-600 hover:bg-pink-700 text-white py-6 text-base font-bold"
-                disabled={isLoggingIn}
-              >
-                {isLoggingIn ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Entrando...
-                  </>
-                ) : (
-                  <>
-                    <Lock className="mr-2 h-4 w-4" />
-                    ENTRAR NO PAINEL
-                  </>
-                )}
-              </Button>
-
-              <p className="text-xs text-center text-gray-500 mt-4">
-                Esqueceu a senha? Entre em contato com a coordenação.
-              </p>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   // ============================================
   // TELA DE SUCESSO DA BAIXA
@@ -676,15 +508,6 @@ function AdminApp() {
               <Plus className="mr-2 h-5 w-5" />
               REGISTRAR NOVA BAIXA
             </Button>
-
-            <Button
-              onClick={handleLogout}
-              variant="outline"
-              className="w-full"
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Sair do Painel
-            </Button>
           </CardContent>
         </Card>
       </div>
@@ -692,7 +515,7 @@ function AdminApp() {
   }
 
   // ============================================
-  // PAINEL PRINCIPAL (USUÁRIO LOGADO)
+  // PAINEL PRINCIPAL
   // ============================================
   return (
     <div className="min-h-screen smooth-scroll">
@@ -707,21 +530,6 @@ function AdminApp() {
                   | Escola Amadeus
                 </span>
               </h1>
-            </div>
-            <div className="flex items-center space-x-3">
-              <span className="hidden md:inline text-sm text-gray-600">
-                <User className="inline h-4 w-4 mr-1" />
-                {session.user.email}
-              </span>
-              <Button
-                onClick={handleLogout}
-                variant="outline"
-                size="sm"
-                className="border-pink-300 text-pink-700 hover:bg-pink-50"
-              >
-                <LogOut className="h-4 w-4 mr-1" />
-                Sair
-              </Button>
             </div>
           </div>
         </nav>
@@ -1401,10 +1209,6 @@ function AdminApp() {
                       ⚠️ Selecione pelo menos uma senha (Mãe ou Extra)
                     </p>
                   )}
-
-                  <p className="text-xs text-center text-gray-600">
-                    Atendente: <strong>{session.user.email}</strong>
-                  </p>
                 </form>
               </CardContent>
             </Card>
